@@ -1,0 +1,111 @@
+services:
+  nginx_server:
+    image: nginx:latest
+    container_name: nginx_server
+    ports:
+      - "80:80"  # Only nginx exposed externally
+      - "443:443"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - user_registration_service
+      - user_login_service
+      - patient_add_service
+      - medicine_add_service
+      - intake_time_service
+    networks:
+      - aushadha-net
+    restart: unless-stopped
+
+  user_registration_service:
+    build: ./user_registration_service
+    image: aushadha-server_user_registration_service:latest
+    container_name: user_registration_service
+    env_file:
+      - .env
+    volumes:
+      - ./user_registration_service:/app   # live code mount for development
+    depends_on:
+      - mysql_db
+    networks:
+      - aushadha-net
+    restart: unless-stopped
+
+  user_login_service:
+    build: ./user_login_service
+    image: aushadha-server_user_login_service:latest
+    container_name: user_login_service
+    env_file:
+      - .env
+    volumes:
+      - ./user_login_service:/app   # live code mount
+    depends_on:
+      - mysql_db
+    networks:
+      - aushadha-net
+    restart: unless-stopped
+
+  patient_add_service:
+    build: ./patient_add_service
+    image: aushadha-server_patient_add_service:latest
+    container_name: patient_add_service
+    env_file:
+      - .env
+    volumes:
+      - ./patient_add_service:/app   # live code mount
+    depends_on:
+      - mysql_db
+    networks:
+      - aushadha-net
+    restart: unless-stopped
+
+  medicine_add_service:
+    build: ./medicine_add_service
+    image: aushadha-server_medicine_add_service:latest
+    container_name: medicine_add_service
+    env_file:
+      - .env
+    volumes:
+      - ./medicine_add_service:/app   # live code mount
+    depends_on:
+      - mysql_db
+    networks:
+      - aushadha-net
+    restart: unless-stopped
+
+  intake_time_service:
+    build: ./intake_time_service
+    image: aushadha-server_intake_time_service:latest
+    container_name: intake_time_service
+    env_file:
+      - .env
+    volumes:
+      - ./intake_time_service:/app   # live code mount
+    depends_on:
+      - mysql_db
+    networks:
+      - aushadha-net
+    restart: unless-stopped
+
+  mysql_db:
+    image: mysql:8.0
+    container_name: mysql_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: aushadha_jnapaka
+      MYSQL_USER: user
+      MYSQL_PASSWORD: aushadhapass
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql/init-scripts:/docker-entrypoint-initdb.d/
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+    networks:
+      - aushadha-net
+
+volumes:
+  mysql_data:
+
+networks:
+  aushadha-net:
+    driver: bridge
